@@ -6,6 +6,17 @@ Ideia central: transformar usuários e produtos em números, treinar uma rede ne
 
 Os exemplos usam a Ana (comprou Fones e Relógio) e os Fones. Os valores estão arredondados, e as notas da rede são inventadas.
 
+## Palavras usadas
+
+| Palavra | O que significa |
+|---|---|
+| Tensor | Lista (1D) ou tabela (2D) de números; é o formato que o TensorFlow usa nas contas |
+| Feature (característica) | Dado que descreve algo, como preço ou cor |
+| Vetor | Lista de números que representa um produto ou usuário |
+| Label (resposta certa) | O que o modelo deve aprender a prever: 1 = comprou, 0 = não comprou |
+| Peso (`WEIGHTS`) | Importância que nós escolhemos para cada característica |
+| Peso da rede | Número que a própria rede ajusta no treino |
+
 ## Ordem de execução
 
 ```
@@ -111,6 +122,16 @@ Monta a "régua": os limites e índices que todos os vetores usam.
   dimensions: 14,                     // preço + idade + 4 categorias + 8 cores
 }
 ```
+
+Como a idade média dos compradores é calculada (Fones, comprados por pessoas de 25, 27 e 28 anos):
+
+```
+1. Soma as idades:      25 + 27 + 28 = 80
+2. Divide pelo total:   80 / 3 = 26.67
+3. Normaliza:           (26.67 - 22) / (30 - 22) = 0.58
+```
+
+Se ninguém comprou o produto, usa o meio entre a menor e a maior idade: 26.
 
 ### 5. normalize
 
@@ -218,6 +239,25 @@ Transforma o usuário em 14 números: a média dos vetores dos produtos que ele 
 ]]
 ```
 
+Passos do cálculo:
+
+| Passo | O que faz | Formato |
+|---|---|---|
+| `stack` | Empilha os vetores das 2 compras, um por linha | [2, 14] |
+| `mean(0)` | Tira a média de cada coluna | [14] |
+| `reshape` | Vira uma tabela de 1 linha | [1, 14] |
+
+Outro exemplo: Rafael, 27 anos, que comprou Boné Estiloso (acessórios, 39.99, preto) e Mochila Executiva (acessórios, 159.99, cinza).
+
+```js
+[[
+  0.08,                          // preço
+  0.05,                          // idade média de quem comprou os produtos (não a do Rafael)
+  0, 0, 0, 0.4,                  // categoria: acessórios
+  0.15, 0, 0, 0, 0, 0, 0.15, 0,  // cor: metade preto, metade cinza
+]]
+```
+
 ### 10. configureNeuralNetAndTraining
 
 Monta a rede, define como ela aprende, treina e devolve o modelo.
@@ -236,6 +276,11 @@ Treinar  100 épocas, em grupos de até 32 exemplos
 ```
 
 Os pesos que a rede ajusta no treino são dela. Os do `WEIGHTS` são escolhidos por nós e não mudam.
+
+Cuidado com a accuracy (proporção de acertos):
+
+- Só 12 dos 50 exemplos são compras. Responder sempre "não comprou" já acertaria 76%.
+- Ela é medida nos mesmos exemplos do treino. Um valor alto não prova que a rede acerta com dados novos.
 
 ## Pedido de recomendação
 

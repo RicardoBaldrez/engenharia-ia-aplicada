@@ -1,21 +1,5 @@
-// RESUMO: prepara os dados e treina uma rede neural e a usa para recomendar produtos
-// Pergunta que o modelo vai aprender a responder: "qual a chance deste usuário comprar este produto?"
-//
-// Caminho dos dados:
-//   1. trainModel recebe os usuários e busca o catálogo de produtos
-//   2. makeContext descobre limites de preço e idade e numera cores e categorias
-//   3. encodedProduct transforma cada produto em 14 números
-//   4. encodedUser transforma cada usuário em 14 números (média do que ele comprou)
-//   5. createTrainingData junta usuário + produto (28 números) com a resposta certa (1 ou 0)
-//   6. configureNeuralNetAndTraining cria a rede e treina com esses exemplos
-//   7. recommend usa a rede treinada para dar uma nota a cada produto e ordenar a lista
-//
-// Palavras usadas no arquivo:
-//   Feature (característica): dado que descreve algo, como preço ou cor
-//   Vetor: lista de números que representa um produto ou usuário
-//   Label (resposta certa): o que o modelo deve aprender a prever
-//   Peso (WEIGHTS): importância que nós escolhemos para cada característica
-//     Não confundir com os pesos da rede neural, que ela ajusta sozinha no treino
+// Treina uma rede neural e a usa para recomendar produtos
+// Explicação completa, com exemplos: GUIA-WORKER.md (na raiz deste projeto)
 
 // Este arquivo é um Web Worker: roda em segundo plano, sem travar a tela durante o treino
 // Carrega o TensorFlow.js, que fica disponível na variável global "tf"
@@ -30,10 +14,7 @@ let _globalCtx = {};
 let _model = null;
 
 // Importância de cada característica: quanto maior o peso, mais ela influencia
-// Aqui a categoria é a que mais conta e a idade é a que menos conta
-// Por que pesos? Depois da normalização tudo vai de 0 a 1 e teria a mesma importância
-// Multiplicar pelo peso muda isso: preço normalizado 0.56 * 0.2 = 0.11
-// O peso não é criado no vetor final: cada número já entra nele multiplicado
+// Sem os pesos, tudo teria a mesma importância, pois a normalização deixa os valores entre 0 e 1
 const WEIGHTS = {
   category: 0.4,
   color: 0.3,
@@ -44,18 +25,15 @@ const WEIGHTS = {
 // Normaliza valores contínuos (preço, idade) para o intervalo de 0 a 1
 // Por quê? Mantém todas as features equilibradas, para que nenhuma domine o treinamento
 // Fórmula: (valor - mínimo) / (máximo - mínimo)
-// Exemplo: preço = 129.99, preçoMínimo = 39.99, preçoMáximo = 199.99 -> 0.56
 const normalize = (value, min, max) => (value - min) / (max - min || 1);
 
 // Reúne tudo o que as outras funções precisam para transformar produtos e usuários em números:
 // limites de preço e idade, posição de cada cor e categoria e idade média dos compradores
 function makeContext(catalog, users) {
   // Limites de idade e preço, usados na normalização
-  // Exemplo: ages = [25, 27, 30, 22, 28] e prices = [129.99, 199.99, 89.99, ...]
   const ages = users.map((user) => user.age);
   const prices = catalog.map((product) => product.price);
 
-  // Exemplo: minAge = 22, maxAge = 30, minPrice = 39.99, maxPrice = 199.99
   const minAge = Math.min(...ages);
   const maxAge = Math.max(...ages);
 
@@ -63,7 +41,6 @@ function makeContext(catalog, users) {
   const maxPrice = Math.max(...prices);
 
   // Lista as cores e categorias sem repetição (o Set descarta os repetidos)
-  // Exemplo: categories = ['eletrônicos', 'vestuário', 'calçados', 'acessórios']
   const colors = [...new Set(catalog.map((product) => product.color))];
   const categories = [...new Set(catalog.map((product) => product.category))];
 
@@ -88,8 +65,6 @@ function makeContext(catalog, users) {
   const ageCounts = {};
 
   // Para cada produto comprado, soma as idades e conta os compradores
-  // Exemplo (Fones, comprados por pessoas de 25, 27 e 28 anos):
-  // ageSums["Fones de Ouvido Sem Fio"] = 80 e ageCounts["Fones de Ouvido Sem Fio"] = 3
   users.forEach((user) => {
     user.purchases.forEach((purchase) => {
       ageSums[purchase.name] = (ageSums[purchase.name] || 0) + user.age;
@@ -98,7 +73,6 @@ function makeContext(catalog, users) {
   });
 
   // Média = soma / quantidade, depois normalizada de 0 a 1
-  // Exemplo (Fones): 80 / 3 = 26.67 -> (26.67 - 22) / (30 - 22) = 0.58
   const productAverageAgeNorm = Object.fromEntries(
     catalog.map((product) => {
       const average = ageCounts[product.name]
@@ -130,22 +104,12 @@ function makeContext(catalog, users) {
 // Transforma uma categoria ou cor em uma lista de números (one-hot) já com o peso aplicado
 // Por quê? Cada opção ganha sua própria posição, então o modelo não acha que
 // uma cor é "maior" ou "mais próxima" que outra, como aconteceria com preto = 0, prata = 1...
-// Parâmetros: index = posição a marcar, length = total de opções, weight = importância
-// Passos (categoria "eletrônicos": index = 0, length = 4, weight = 0.4):
-//   1. oneHot: marca 1 na posição e 0 nas outras -> [1, 0, 0, 0]
-//   2. cast:   muda de inteiro para decimal      -> [1, 0, 0, 0]
-//   3. mul:    multiplica tudo pelo peso         -> [0.4, 0, 0, 0]
+// oneHot marca 1 na posição e 0 nas outras, cast muda para decimal e mul multiplica pelo peso
 const oneHotWeighted = (index, length, weight) =>
   tf.oneHot(index, length).cast("float32").mul(weight);
 
 // Transforma um produto em um vetor (lista de números), pois o modelo só entende números
 // Formato: [preço, idade, ...categoria, ...cor]
-// Exemplo (Fones de Ouvido: 129.99, eletrônicos, preto), já com os pesos:
-//   preço     -> 0.11
-//   idade     -> 0.06
-//   categoria -> [0.4, 0, 0, 0]
-//   cor       -> [0.3, 0, 0, 0, 0, 0, 0, 0]
-//   total: 1 + 1 + 4 + 8 = 14 números
 function encodedProduct(product, context) {
   // Normaliza o preço de 0 a 1 e aplica o peso
   // tf.tensor1d: cria um tensor de uma dimensão; aqui, com um único número
@@ -173,25 +137,12 @@ function encodedProduct(product, context) {
   );
 
   // tf.concat1d: junta os tensores, um após o outro, em um só
-  // Exemplo: [0.11], [0.06], [0.4, 0, 0, 0] -> [0.11, 0.06, 0.4, 0, 0, 0]
-  // Aqui o vetor do produto fica pronto, com todos os pesos já aplicados
   return tf.concat1d([price, age, category, color]);
 }
 
 // Transforma um usuário em um vetor: a média dos vetores dos produtos que ele comprou
-// Passos (usuário com 2 compras):
-//   1. stack:   empilha os vetores em uma tabela, um por linha   -> formato [2, 14]
-//   2. mean(0): tira a média de cada coluna                      -> formato [14]
-//   3. reshape: muda só o formato, para 1 linha e 14 colunas     -> formato [1, 14]
 // Por que a média? Ela resume o gosto do usuário no mesmo formato dos produtos
-// Sem compras, o vetor usa só a idade do usuário e o resto fica zerado
-// Aqui se forma o vetor do usuário, o "perfil de gosto" dele
-// Exemplo (Ana comprou Fones, preto, e Relógio, prata; os dois são eletrônicos):
-//               preço  idade  categoria       cor (preto, prata, ...)
-//   Fones    -> [0.11, 0.06,  0.4, 0, 0, 0,   0.3,  0,    0, 0, 0, 0, 0, 0]
-//   Relógio  -> [0.20, 0.02,  0.4, 0, 0, 0,   0,    0.3,  0, 0, 0, 0, 0, 0]
-//   Média    -> [0.16, 0.04,  0.4, 0, 0, 0,   0.15, 0.15, 0, 0, 0, 0, 0, 0]
-// Leitura: só comprou eletrônicos (0.4, o máximo) e se divide entre preto e prata (0.15 cada)
+// stack empilha os vetores, mean(0) tira a média de cada coluna e reshape muda só o formato
 function encodedUser(user, context) {
   if (user.purchases.length) {
     return tf
@@ -217,7 +168,6 @@ function encodedUser(user, context) {
 // Monta os exemplos de treino, combinando cada usuário com cada produto
 // Cada exemplo tem uma entrada (usuário + produto) e a resposta certa (1 = comprou, 0 = não comprou)
 // Por que incluir o 0? O modelo precisa ver também o que o usuário não comprou para aprender a diferença
-// Exemplo: 5 usuários x 10 produtos = 50 exemplos de treino
 function createTrainingData(context) {
   const inputs = [];
   const labels = [];
@@ -239,16 +189,11 @@ function createTrainingData(context) {
           : 0;
 
         // Junta os dois vetores em uma entrada só: 14 + 14 = 28 números
-        // Exemplo (Ana + Fones):
-        //   entrada  = [0.16, 0.04, 0.4, ... (Ana), 0.11, 0.06, 0.4, ... (Fones)]
-        //   resposta = 1, porque a Ana comprou os Fones
-        // A rede vai comparar as duas metades e aprender que combinações levam à compra
         inputs.push([...userVector, ...productVector]);
         labels.push(label);
       });
     });
 
-  // Exemplo: xs tem formato [50, 28], ys tem formato [50, 1] e inputDimension = 28
   return {
     // xs: entradas. tf.tensor2d cria uma tabela: cada linha é um exemplo, cada coluna é um número
     // Formato: [quantidade de exemplos, 28]
@@ -259,18 +204,6 @@ function createTrainingData(context) {
     inputDimension: context.dimensions * 2,
   };
 }
-
-// EXEMPLO COMPLETO: do usuário ao vetor
-// Antes: Rafael, 27 anos, comprou
-//   Boné Estiloso     (acessórios, 39.99, preto)
-//   Mochila Executiva (acessórios, 159.99, cinza)
-// Depois (média das duas compras, com os pesos; a rede não vê nomes, só números):
-//   [
-//     0.08,                          preço
-//     0.05,                          idade média de quem comprou os produtos (não a do Rafael)
-//     0, 0, 0, 0.4,                  categoria: acessórios é a posição 3
-//     0.15, 0, 0, 0, 0, 0, 0.15, 0,  cor: metade preto (posição 0), metade cinza (posição 6)
-//   ]
 
 // Cria a rede neural e treina com os exemplos de createTrainingData
 // Os 28 números entram e passam pelas camadas: 28 -> 128 -> 64 -> 32 -> 1
@@ -344,8 +277,6 @@ async function configureNeuralNetAndTraining(data) {
         // epoch: número da passada atual pelos exemplos (começa em 0)
         // loss: tamanho do erro do modelo (quanto menor, melhor)
         // accuracy: proporção de acertos, de 0 a 1 (quanto maior, melhor)
-        //   Cuidado: só 12 dos 50 exemplos são compra, então responder sempre 0 já acertaria 76%
-        //   Ela também é medida nos próprios exemplos do treino, não em dados novos
         postMessage({
           type: workerEvents.trainingLog,
           epoch,
@@ -376,7 +307,6 @@ async function trainModel({ users }) {
   // meta: cópia dos dados originais do produto
   const context = makeContext(catalog, users);
   context.productVectors = catalog.map((product) => {
-    // Exemplo: { name: "Fones de Ouvido Sem Fio", meta: { id: 1, ... }, vector: [0.11, 0.06, 0.4, ...] }
     return {
       name: product.name,
       meta: { ...product },
@@ -401,7 +331,6 @@ async function trainModel({ users }) {
 }
 
 // Dá uma nota a cada produto com a rede treinada e envia a lista, da maior nota para a menor
-// Exemplo do retorno: [{ name: "...", price: ..., score: 0.9 }, { name: "...", price: ..., score: 0.2 }, ...]
 function recommend(user, ctx) {
   // Sem modelo treinado, não há como recomendar
   if (!_model) return;
@@ -467,7 +396,6 @@ const handlers = {
 };
 
 // Recebe as mensagens da página: separa a ação do resto dos dados e chama a função certa
-// Exemplo: { action: "train:model", users: [...] } -> chama trainModel({ users: [...] })
 self.onmessage = (e) => {
   const { action, ...data } = e.data;
   if (handlers[action]) handlers[action](data);
