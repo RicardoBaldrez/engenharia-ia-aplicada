@@ -206,7 +206,7 @@ function encodedUser(user, context) {
     .concat1d([
       tf.zeros([1]), // preço ignorado
       tf.tensor1d([
-        normalize(user.age, context.minAge, context.maxAge * WEIGHTS.age),
+        normalize(user.age, context.minAge, context.maxAge) * WEIGHTS.age,
       ]),
       tf.zeros([context.numCategories]), // categoria ignorada
       tf.zeros([context.numColors]), // cor ignorada
