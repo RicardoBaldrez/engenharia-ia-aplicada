@@ -1,4 +1,4 @@
-// RESUMO: prepara os dados para uma rede neural que recomenda produtos
+// RESUMO: prepara os dados e treina uma rede neural para recomendar produtos
 // Pergunta que o modelo vai aprender a responder: "qual a chance deste usuário comprar este produto?"
 //
 // Caminho dos dados:
@@ -7,7 +7,8 @@
 //   3. encodedProduct transforma cada produto em 14 números
 //   4. encodedUser transforma cada usuário em 14 números (média do que ele comprou)
 //   5. createTrainingData junta usuário + produto (28 números) com a resposta certa (1 ou 0)
-//   6. Ainda falta: criar a rede, treinar com esses dados e usar o resultado em recommend
+//   6. configureNeuralNetAndTraining cria a rede e treina com esses exemplos
+//   7. Ainda falta: usar a rede treinada em recommend
 //
 // Palavras usadas no arquivo:
 //   Feature (característica): dado que descreve algo, como preço ou cor
@@ -25,6 +26,8 @@ import { workerEvents } from "../events/constants.js";
 console.log("Model training worker initialized");
 // Guarda o contexto do último treino, para ser usado depois na recomendação
 let _globalCtx = {};
+// Variável reservada para o modelo treinado, que será usado na recomendação
+let _model = {};
 
 // Importância de cada característica: quanto maior o peso, mais ela influencia
 // Aqui a categoria é a que mais conta e a idade é a que menos conta
@@ -191,14 +194,10 @@ function encodedProduct(product, context) {
 // Leitura: só comprou eletrônicos (0.4, o máximo) e se divide entre preto e prata (0.15 cada)
 function encodedUser(user, context) {
   if (user.purchases.length) {
-    return tf.stack(
-      user.purchases.map(product => encodedProduct(product, context))
-    )
-    .mean(0)
-    .reshape([
-      1,
-      context.dimensions
-    ])
+    return tf
+      .stack(user.purchases.map((product) => encodedProduct(product, context)))
+      .mean(0)
+      .reshape([1, context.dimensions]);
   }
 }
 
@@ -207,42 +206,145 @@ function encodedUser(user, context) {
 // Por que incluir o 0? O modelo precisa ver também o que o usuário não comprou para aprender a diferença
 // Exemplo: 5 usuários x 10 produtos = 50 exemplos de treino
 function createTrainingData(context) {
-  const inputs = []
-  const labels = []
+  const inputs = [];
+  const labels = [];
 
-  context.users.forEach(user => {
-    // dataSync: tira os números do tensor e devolve uma lista comum do JavaScript
-    const userVector = encodedUser(user, context).dataSync()
+  // Pula usuários sem compras: sem elas não dá para montar o vetor do usuário
+  context.users
+    .filter((user) => user.purchases.length)
+    .forEach((user) => {
+      // dataSync: tira os números do tensor e devolve uma lista comum do JavaScript
+      const userVector = encodedUser(user, context).dataSync();
 
-    context.catalog.forEach(product => {
-      const productVector = encodedProduct(product, context).dataSync()
-      // Resposta certa: este usuário comprou este produto?
-      const label = user.purchases.some(purchase => purchase.name === product.name) ? 1 : 0
+      context.catalog.forEach((product) => {
+        const productVector = encodedProduct(product, context).dataSync();
+        // Resposta certa: este usuário comprou este produto?
+        const label = user.purchases.some(
+          (purchase) => purchase.name === product.name,
+        )
+          ? 1
+          : 0;
 
-      // Junta os dois vetores em uma entrada só: 14 + 14 = 28 números
-      // Exemplo (Ana + Fones):
-      //   entrada  = [0.16, 0.04, 0.4, ... (Ana), 0.11, 0.06, 0.4, ... (Fones)]
-      //   resposta = 1, porque a Ana comprou os Fones
-      // A rede vai comparar as duas metades e aprender que combinações levam à compra
-      inputs.push([...userVector, ...productVector])
-      labels.push(label)
-    })
-  })
+        // Junta os dois vetores em uma entrada só: 14 + 14 = 28 números
+        // Exemplo (Ana + Fones):
+        //   entrada  = [0.16, 0.04, 0.4, ... (Ana), 0.11, 0.06, 0.4, ... (Fones)]
+        //   resposta = 1, porque a Ana comprou os Fones
+        // A rede vai comparar as duas metades e aprender que combinações levam à compra
+        inputs.push([...userVector, ...productVector]);
+        labels.push(label);
+      });
+    });
 
-  // Exemplo: xs tem formato [50, 28], xy tem formato [50, 1] e inputDimension = 28
+  // Exemplo: xs tem formato [50, 28], ys tem formato [50, 1] e inputDimension = 28
   return {
     // xs: entradas. tf.tensor2d cria uma tabela: cada linha é um exemplo, cada coluna é um número
     // Formato: [quantidade de exemplos, 28]
     xs: tf.tensor2d(inputs),
-    // xy: respostas certas. O formato [quantidade, 1] coloca uma resposta por linha
-    xy: tf.tensor2d(labels, [labels.length, 1]),
+    // ys: respostas certas. O formato [quantidade, 1] coloca uma resposta por linha
+    ys: tf.tensor2d(labels, [labels.length, 1]),
     // Tamanho de cada entrada: vetor do usuário + vetor do produto
-    inputDimension: context.dimensions * 2
-  }
+    inputDimension: context.dimensions * 2,
+  };
 }
 
-// Prepara os dados para o treino e avisa a tela sobre o progresso
-// Por enquanto só prepara: o modelo ainda não é criado nem treinado aqui
+// EXEMPLO COMPLETO: do usuário ao vetor
+// Antes: Rafael, 27 anos, comprou
+//   Boné Estiloso     (acessórios, 39.99, preto)
+//   Mochila Executiva (acessórios, 159.99, cinza)
+// Depois (média das duas compras, com os pesos; a rede não vê nomes, só números):
+//   [
+//     0.08,                          preço
+//     0.05,                          idade média de quem comprou os produtos (não a do Rafael)
+//     0, 0, 0, 0.4,                  categoria: acessórios é a posição 3
+//     0.15, 0, 0, 0, 0, 0, 0.15, 0,  cor: metade preto (posição 0), metade cinza (posição 6)
+//   ]
+
+// Cria a rede neural e treina com os exemplos de createTrainingData
+// Os 28 números entram e passam pelas camadas: 28 -> 128 -> 64 -> 32 -> 1
+// Neurônio: multiplica cada entrada por um peso, soma tudo e passa o resultado adiante
+// Treinar: ajustar esses pesos aos poucos para errar menos
+async function configureNeuralNetAndTraining(data) {
+  // tf.sequential: rede em fila, em que a saída de uma camada é a entrada da próxima
+  const model = tf.sequential();
+
+  // Primeira camada (recebe a entrada)
+  // - dense: cada neurônio recebe todos os números da camada anterior
+  // - inputShape: quantidade de números de cada exemplo; aqui, 28 (usuário + produto)
+  // - units: 128 neurônios (muitos "olhos" para detectar padrões)
+  // - activation: 'relu' (troca negativos por 0; ajuda a aprender relações que não são uma linha reta)
+  model.add(
+    tf.layers.dense({
+      inputShape: [data.inputDimension],
+      units: 128,
+      activation: "relu",
+    }),
+  );
+
+  // Camada oculta 1
+  // - 64 neurônios (menos que a primeira camada: começa a comprimir informação)
+  // - activation: 'relu' (ainda extraindo combinações relevantes de features)
+  model.add(
+    tf.layers.dense({
+      units: 64,
+      activation: "relu",
+    }),
+  );
+
+  // Camada oculta 2
+  // - 32 neurônios (mais estreita de novo, destilando as informações mais importantes)
+  //   Exemplo: De muitos sinais, mantém apenas os padrões mais fortes
+  // - activation: 'relu'
+  model.add(
+    tf.layers.dense({
+      units: 32,
+      activation: "relu",
+    }),
+  );
+
+  // Camada de saída
+  // - 1 neurônio porque vamos retornar apenas uma pontuação de recomendação
+  // - activation: 'sigmoid' comprime o resultado para o intervalo 0–1
+  //   Exemplo: 0.9 = recomendação forte, 0.1 = recomendação fraca
+  model.add(tf.layers.dense({ units: 1, activation: "sigmoid" }));
+
+  // compile: define como a rede vai aprender
+  // - optimizer adam: ajusta os pesos; 0.01 é o tamanho de cada ajuste (taxa de aprendizado)
+  // - binaryCrossentropy: mede o erro em respostas de sim ou não (1 ou 0)
+  // - accuracy: mostra também a proporção de acertos
+  model.compile({
+    optimizer: tf.train.adam(0.01),
+    loss: "binaryCrossentropy",
+    metrics: ["accuracy"],
+  });
+
+  // fit: treina a rede comparando o que ela prevê (a partir de xs) com a resposta certa (ys)
+  // - epochs: passa 100 vezes por todos os exemplos
+  // - batchSize: ajusta os pesos a cada 32 exemplos (50 exemplos = 2 ajustes por época)
+  // - shuffle: embaralha os exemplos a cada época, para a ordem não influenciar
+  // - onEpochEnd: roda ao fim de cada época e envia os resultados para a tela
+  await model.fit(data.xs, data.ys, {
+    epochs: 100,
+    batchSize: 32,
+    shuffle: true,
+    callbacks: {
+      onEpochEnd: (epoch, logs) => {
+        // epoch: número da passada atual pelos exemplos (começa em 0)
+        // loss: tamanho do erro do modelo (quanto menor, melhor)
+        // accuracy: proporção de acertos, de 0 a 1 (quanto maior, melhor)
+        //   Cuidado: só 12 dos 50 exemplos são compra, então responder sempre 0 já acertaria 76%
+        //   Ela também é medida nos próprios exemplos do treino, não em dados novos
+        postMessage({
+          type: workerEvents.trainingLog,
+          epoch,
+          loss: logs.loss,
+          accuracy: logs.acc,
+        });
+      },
+    },
+  });
+}
+
+// Controla o processo: prepara os dados, treina a rede e avisa a tela sobre o progresso
 async function trainModel({ users }) {
   console.log("Training model with users:", users);
 
@@ -271,27 +373,16 @@ async function trainModel({ users }) {
   _globalCtx = context;
 
   // Entradas e respostas que serão usadas no treino do modelo
-  const trainingData = createTrainingData(context)
+  const trainingData = createTrainingData(context);
+  // await: espera o treino terminar antes de seguir
+  _model = await configureNeuralNetAndTraining(trainingData);
 
-  // Valores fixos, só para exemplo (ainda não vêm de um treino real)
-  // epoch: uma passada completa por todos os exemplos
-  // loss: tamanho do erro do modelo (quanto menor, melhor)
-  // accuracy: proporção de acertos, de 0 a 1 (quanto maior, melhor)
+  // Avisa a tela que o treino terminou
   postMessage({
-    type: workerEvents.trainingLog,
-    epoch: 1,
-    loss: 1,
-    accuracy: 1,
+    type: workerEvents.progressUpdate,
+    progress: { progress: 100 },
   });
-
-  // Simula o fim do treino após 1 segundo
-  setTimeout(() => {
-    postMessage({
-      type: workerEvents.progressUpdate,
-      progress: { progress: 100 },
-    });
-    postMessage({ type: workerEvents.trainingComplete });
-  }, 1000);
+  postMessage({ type: workerEvents.trainingComplete });
 }
 
 // Vai recomendar produtos para o usuário; por enquanto só mostra o usuário no console
