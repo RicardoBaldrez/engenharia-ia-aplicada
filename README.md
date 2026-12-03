@@ -19,7 +19,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | Módulo | Projeto | Descrição |
 | ------ | ------- | --------- |
 | 02 | [Categorização de alunos](Fundamentos-IA-LLMs/Modulo02/CriandoTreinandoPrimeiraRedeNeuralQueDeterminaCategoriaAlunos/exemplo-00) | Primeira rede neural com TensorFlow.js (Node). Classifica pessoas em premium, medium ou basic a partir de idade, cor favorita e localização. |
-| 03 | [Recomendação de produtos (e-commerce)](Fundamentos-IA-LLMs/Modulo03/exemplo-01-ecommerce-recomendations-template) | Início do sistema de recomendação no navegador com TensorFlow.js: perfis de usuário, catálogo de produtos, histórico de compras e Web Worker preparado para o treino do modelo. |
+| 03 | [Recomendação de produtos (e-commerce)](Fundamentos-IA-LLMs/Modulo03/exemplo-01-ecommerce-recomendations-template) | Sistema de recomendação no navegador com TensorFlow.js: transforma usuários e produtos em vetores, treina uma rede neural em um Web Worker e ordena os produtos pela chance de compra. |
 
 ## Como rodar
 

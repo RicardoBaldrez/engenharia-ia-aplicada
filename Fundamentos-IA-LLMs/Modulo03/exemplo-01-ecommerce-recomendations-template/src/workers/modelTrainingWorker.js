@@ -1,4 +1,4 @@
-// RESUMO: prepara os dados e treina uma rede neural para recomendar produtos
+// RESUMO: prepara os dados e treina uma rede neural e a usa para recomendar produtos
 // Pergunta que o modelo vai aprender a responder: "qual a chance deste usuário comprar este produto?"
 //
 // Caminho dos dados:
@@ -8,7 +8,7 @@
 //   4. encodedUser transforma cada usuário em 14 números (média do que ele comprou)
 //   5. createTrainingData junta usuário + produto (28 números) com a resposta certa (1 ou 0)
 //   6. configureNeuralNetAndTraining cria a rede e treina com esses exemplos
-//   7. Ainda falta: usar a rede treinada em recommend
+//   7. recommend usa a rede treinada para dar uma nota a cada produto e ordenar a lista
 //
 // Palavras usadas no arquivo:
 //   Feature (característica): dado que descreve algo, como preço ou cor
@@ -26,8 +26,8 @@ import { workerEvents } from "../events/constants.js";
 console.log("Model training worker initialized");
 // Guarda o contexto do último treino, para ser usado depois na recomendação
 let _globalCtx = {};
-// Variável reservada para o modelo treinado, que será usado na recomendação
-let _model = {};
+// Guarda o modelo treinado, usado na recomendação (null até o treino terminar)
+let _model = null;
 
 // Importância de cada característica: quanto maior o peso, mais ela influencia
 // Aqui a categoria é a que mais conta e a idade é a que menos conta
@@ -184,7 +184,7 @@ function encodedProduct(product, context) {
 //   2. mean(0): tira a média de cada coluna                      -> formato [14]
 //   3. reshape: muda só o formato, para 1 linha e 14 colunas     -> formato [1, 14]
 // Por que a média? Ela resume o gosto do usuário no mesmo formato dos produtos
-// Sem compras, a função não retorna nada (undefined)
+// Sem compras, o vetor usa só a idade do usuário e o resto fica zerado
 // Aqui se forma o vetor do usuário, o "perfil de gosto" dele
 // Exemplo (Ana comprou Fones, preto, e Relógio, prata; os dois são eletrônicos):
 //               preço  idade  categoria       cor (preto, prata, ...)
@@ -199,6 +199,19 @@ function encodedUser(user, context) {
       .mean(0)
       .reshape([1, context.dimensions]);
   }
+
+  // Usuário sem compras: não há gosto conhecido, então só a idade entra
+  // tf.zeros([n]): cria um tensor com n zeros
+  return tf
+    .concat1d([
+      tf.zeros([1]), // preço ignorado
+      tf.tensor1d([
+        normalize(user.age, context.minAge, context.maxAge * WEIGHTS.age),
+      ]),
+      tf.zeros([context.numCategories]), // categoria ignorada
+      tf.zeros([context.numColors]), // cor ignorada
+    ])
+    .reshape([1, context.dimensions]);
 }
 
 // Monta os exemplos de treino, combinando cada usuário com cada produto
@@ -209,7 +222,7 @@ function createTrainingData(context) {
   const inputs = [];
   const labels = [];
 
-  // Pula usuários sem compras: sem elas não dá para montar o vetor do usuário
+  // Pula usuários sem compras: sem elas, não há o que aprender sobre o gosto deles
   context.users
     .filter((user) => user.purchases.length)
     .forEach((user) => {
@@ -342,6 +355,8 @@ async function configureNeuralNetAndTraining(data) {
       },
     },
   });
+
+  return model;
 }
 
 // Controla o processo: prepara os dados, treina a rede e avisa a tela sobre o progresso
@@ -385,14 +400,64 @@ async function trainModel({ users }) {
   postMessage({ type: workerEvents.trainingComplete });
 }
 
-// Vai recomendar produtos para o usuário; por enquanto só mostra o usuário no console
+// Dá uma nota a cada produto com a rede treinada e envia a lista, da maior nota para a menor
+// Exemplo do retorno: [{ name: "...", price: ..., score: 0.9 }, { name: "...", price: ..., score: 0.2 }, ...]
 function recommend(user, ctx) {
+  // Sem modelo treinado, não há como recomendar
+  if (!_model) return;
+  const context = _globalCtx;
+
+  // 1. Converta o usuário fornecido no vetor de features codificadas
+  //    (média das compras ou, se não houver compras, só a idade)
+  //    Isso transforma as informações do usuário no mesmo formato numérico
+  //    que foi usado para treinar o modelo
+  const userVector = encodedUser(user, context).dataSync();
+
+  // Em aplicações reais:
+  //  Armazene todos os vetores de produtos em um banco de dados vetorial (como Postgres, Neo4j ou Pinecone)
+  //  Consulta: Encontre os 200 produtos mais próximos do vetor do usuário
+  //  Execute _model.predict() apenas nesses produtos
+
+  // 2. Crie pares de entrada: para cada produto, concatene o vetor do usuário
+  //    com o vetor codificado do produto.
+  //    Por quê? O modelo prevê o "score de compatibilidade" para cada par (usuário, produto).
+  const inputs = context.productVectors.map(({ vector }) => {
+    return [...userVector, ...vector];
+  });
+
+  // 3. Converta todos esses pares (usuário, produto) em um único Tensor.
+  //    Formato: [numProdutos, inputDim]; aqui, [10, 28]
+  const inputTensor = tf.tensor2d(inputs);
+
+  // 4. Rode a rede neural treinada em todos os pares (usuário, produto) de uma vez.
+  //    O resultado é uma pontuação para cada produto entre 0 e 1.
+  //    Quanto maior, maior a probabilidade do usuário querer aquele produto
+  const predictions = _model.predict(inputTensor);
+
+  // 5. Extraia as pontuações para um array JS normal.
+  const scores = predictions.dataSync();
+
+  // Junta cada produto com a sua pontuação
+  const recommendations = context.productVectors.map((item, index) => {
+    return {
+      ...item.meta,
+      name: item.name,
+      score: scores[index], // previsão do modelo para este produto
+    };
+  });
+
+  // 6. Ordene da maior pontuação para a menor
+  const sortedItems = recommendations.sort((a, b) => b.score - a.score);
+
+  // 7. Envie a lista ordenada de produtos recomendados
+  //    para a thread principal (a UI pode exibi-los agora)
+  postMessage({
+    type: workerEvents.recommend,
+    user,
+    recommendations: sortedItems,
+  });
+
   console.log("will recommend for user:", user);
-  // postMessage({
-  //     type: workerEvents.recommend,
-  //     user,
-  //     recommendations: []
-  // });
 }
 
 // Liga cada ação recebida à função que deve ser executada
