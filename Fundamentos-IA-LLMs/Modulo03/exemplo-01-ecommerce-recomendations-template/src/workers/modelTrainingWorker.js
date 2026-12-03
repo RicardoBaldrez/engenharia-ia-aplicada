@@ -150,7 +150,7 @@ function createTrainingData(context) {
   return {
     xs: tf.tensor2d(inputs),
     xy: tf.tensor2d(labels, [labels.length, 1]),
-    inputDimension: context.dime * 2
+    inputDimension: context.dimensions * 2
   }
 }
 
@@ -176,7 +176,7 @@ async function trainModel({ users }) {
   _globalCtx = context;
 
   const trainingData = createTrainingData(context)
-  debugger
+
   postMessage({
     type: workerEvents.trainingLog,
     epoch: 1,
