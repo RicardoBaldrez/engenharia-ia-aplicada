@@ -3,7 +3,21 @@
     "./eslint/eslint-defaults.json",
     "./eslint/eslint-babel.json"
   ],
+  "parserOptions": {
+    "ecmaVersion": 2017
+  },
   "env" : {
-    "browser": true
+    "browser": true,
+    "worker": true
+  },
+  "globals": {
+    "tf": false
+  },
+  "rules": {
+    "space-before-function-paren": "off",
+    "no-debugger": "off",
+    "prefer-const": "off",
+    "no-console": "off",
+    "no-unused-vars": ["warn", { "varsIgnorePattern": "^_" }]
   }
 }
