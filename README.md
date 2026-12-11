@@ -20,7 +20,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | ------ | ------- | --------- |
 | 02 | [Categorização de alunos](Fundamentos-IA-LLMs/Modulo02/categorizacao-de-alunos) | Primeira rede neural com TensorFlow.js (Node). Classifica pessoas em premium, medium ou basic a partir de idade, cor favorita e localização. |
 | 03 | [Recomendação de produtos (e-commerce)](Fundamentos-IA-LLMs/Modulo03/recomendacao-de-produtos) | Sistema de recomendação no navegador com TensorFlow.js: transforma usuários e produtos em vetores, treina uma rede neural em um Web Worker e ordena os produtos pela chance de compra. |
-| 04 | [Vencendo qualquer jogo](Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo) | Em andamento. Base do projeto: jogo de tiro aos patos em JS (webpack + PixiJS) com o modelo de detecção de objetos YOLOv5n já incluso, para a IA aprender a jogar sozinha. |
+| 04 | [Vencendo qualquer jogo](Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo) | Em andamento. Base do projeto: jogo de tiro aos patos em JS (webpack + PixiJS) com o modelo de detecção de objetos YOLOv5n (os pesos `.bin` são baixados à parte, veja abaixo), para a IA aprender a jogar sozinha. |
 
 ## Como rodar
 
@@ -30,3 +30,15 @@ Cada projeto é independente. Entre na pasta dele e rode:
 npm install
 npm start
 ```
+
+### Pesos do YOLOv5n (Módulo 04)
+
+Os pesos do modelo (`*.bin`) ficam fora do git. Antes de rodar o Módulo 04, baixe os dois arquivos para a pasta `Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo/machine-learning/yolov5n_web_model/`:
+
+```
+cd Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo/machine-learning/yolov5n_web_model
+curl -LO https://raw.githubusercontent.com/Hyuto/yolov5-tfjs/master/public/yolov5n_web_model/group1-shard1of2.bin
+curl -LO https://raw.githubusercontent.com/Hyuto/yolov5-tfjs/master/public/yolov5n_web_model/group1-shard2of2.bin
+```
+
+Eles vêm do repositório [Hyuto/yolov5-tfjs](https://github.com/Hyuto/yolov5-tfjs), que tem o mesmo `model.json` usado aqui.
