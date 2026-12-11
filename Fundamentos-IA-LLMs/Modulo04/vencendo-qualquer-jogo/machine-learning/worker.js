@@ -181,7 +181,8 @@ self.onmessage = async ({ data }) => {
       type: 'prediction',
       x: prediction.x,
       y: prediction.y,
-      scores: prediction.score,
+      // "score" no singular: é o nome que o HUD lê em layout.js (data.score)
+      score: prediction.score,
     });
   }
 };
