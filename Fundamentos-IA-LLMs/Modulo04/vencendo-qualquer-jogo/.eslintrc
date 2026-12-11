@@ -15,6 +15,7 @@
   },
   "rules": {
     "space-before-function-paren": "off",
+    "generator-star-spacing": "off",
     "no-debugger": "off",
     "prefer-const": "off",
     "no-console": "off",
