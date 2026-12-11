@@ -2,7 +2,7 @@ importScripts('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest');
 
 const MODEL_PATH = `yolov5n_web_model/model.json`;
 const LABELS_PATH = `yolov5n_web_model/labels.json`;
-const INPUT_MODEL_DIMENTIONS = 640;
+const INPUT_MODEL_DIMENSIONS = 640;
 
 let _labels = [];
 let _model = null;
@@ -38,7 +38,7 @@ function preprocessImage(input) {
     const image = tf.browser.fromPixels(input);
 
     return tf.image
-      .resizeBilinear(image, [INPUT_MODEL_DIMENTIONS, INPUT_MODEL_DIMENTIONS])
+      .resizeBilinear(image, [INPUT_MODEL_DIMENSIONS, INPUT_MODEL_DIMENSIONS])
       .div(255)
       .expandDims(0);
   });
@@ -73,7 +73,7 @@ self.onmessage = async ({ data }) => {
   const input = preprocessImage(data.image);
   const { width, height } = data.image;
 
-  const inferenceREsults = await runInference(input);
+  const inferenceResults = await runInference(input);
   debugger;
 
   postMessage({
