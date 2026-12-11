@@ -16,8 +16,8 @@ async function loadModelAndLabels() {
   //warmup
   const dummyInput = tf.ones(_model.inputs[0].shape);
 
-  await _model.executeAsync(dummyInput);
-  tf.dispose(dummyInput);
+  const warmupOutput = await _model.executeAsync(dummyInput);
+  tf.dispose([dummyInput, warmupOutput]);
 
   postMessage({ type: 'model-loaded' });
 }
@@ -46,7 +46,7 @@ function preprocessImage(input) {
 
 async function runInference(tensor) {
   const output = await _model.executeAsync(tensor);
-  tf.dispose();
+  tf.dispose(tensor);
 
   const [boxes, scores, classes] = output.slice(0, 3);
   const [boxesData, scoresData, classesData] = await Promise.all([
