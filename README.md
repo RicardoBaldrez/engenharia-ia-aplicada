@@ -42,7 +42,7 @@ cd Fundamentos-IA-LLMs/Modulo05/web-ai
 npx http-server
 ```
 
-A versão com temperature e top K tem `package.json`:
+A versão com temperature e top K tem `package.json`. No Chrome mais novo, `LanguageModel.params()`, `temperature` e `topK` não existem mais em páginas web; nesse caso a página esconde os controles e usa o padrão do modelo:
 
 ```
 cd Fundamentos-IA-LLMs/Modulo05/web-ai-temperature-topk
