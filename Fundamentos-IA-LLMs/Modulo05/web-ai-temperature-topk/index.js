@@ -3,6 +3,8 @@ const aiContext = {
     session: null,
     abortController: null,
     isGenerating: false,
+    // Chrome mais novo tirou params(), temperature e topK das paginas web
+    supportsParams: false,
 };
 
 const elements = {
@@ -15,6 +17,7 @@ const elements = {
     output: document.getElementById('output'),
     button: document.getElementById('ask-button'),
     year: document.getElementById('year'),
+    parameters: document.querySelector('.parameters'),
 }
 
 async function setupEventListeners() {
@@ -95,10 +98,10 @@ async function* askAI(question, temperature, topK) {
         aiContext.session.destroy();
     }
 
+    const sampling = aiContext.supportsParams ? { temperature, topK } : {};
     const session = await LanguageModel.create({
         expectedInputLanguages: ["pt"],
-        temperature: temperature,
-        topK: topK,
+        ...sampling,
         initialPrompts: [
             {
                 role: 'system', content: `
@@ -197,6 +200,13 @@ async function checkRequirements() {
         elements.output.innerHTML = reqErrors.join('<br/>');
         elements.button.disabled = true;
         return;
+    }
+
+    aiContext.supportsParams = typeof LanguageModel.params === 'function';
+    if (!aiContext.supportsParams) {
+        // Sem params(): esconde os controles e usa o padrao do modelo
+        elements.parameters.style.display = 'none';
+        return setupEventListeners();
     }
 
     const params = await LanguageModel.params();
