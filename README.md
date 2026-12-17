@@ -22,6 +22,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | 03 | [Recomendação de produtos (e-commerce)](Fundamentos-IA-LLMs/Modulo03/recomendacao-de-produtos) | Sistema de recomendação no navegador com TensorFlow.js: transforma usuários e produtos em vetores, treina uma rede neural em um Web Worker e ordena os produtos pela chance de compra. |
 | 04 | [Vencendo qualquer jogo](Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo) | Em andamento. IA que joga tiro aos patos sozinha: o YOLOv5n roda num Web Worker com TensorFlow.js, detecta os patos na imagem do jogo (webpack + PixiJS) e a mira segue o centro de cada um. Os pesos `.bin` são baixados à parte, veja abaixo. |
 | 05 | [Web AI](Fundamentos-IA-LLMs/Modulo05/web-ai) | Em andamento. Chat com o Gemini Nano, modelo que roda dentro do próprio Chrome (Prompt API): envia uma pergunta, recebe a resposta aos poucos (streaming) e mostra o markdown convertido para HTML. |
+| 05 | [Web AI com temperature e top K](Fundamentos-IA-LLMs/Modulo05/web-ai-temperatura-topk) | Em andamento. Versão mais completa do chat com o Gemini Nano: interface própria, controles de temperature e top K, botão para parar a resposta no meio e verificação de requisitos (Chrome, flag e download do modelo). |
 
 ## Como rodar
 
@@ -39,6 +40,14 @@ Não tem `npm`. Precisa do Chrome com a Prompt API (Gemini Nano) habilitada em `
 ```
 cd Fundamentos-IA-LLMs/Modulo05/web-ai
 npx http-server
+```
+
+A versão com temperature e top K tem `package.json`:
+
+```
+cd Fundamentos-IA-LLMs/Modulo05/web-ai-temperatura-topk
+npm install
+npm start
 ```
 
 ### Pesos do YOLOv5n (Módulo 04)
