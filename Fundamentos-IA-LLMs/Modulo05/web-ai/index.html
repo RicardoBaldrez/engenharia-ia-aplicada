@@ -19,7 +19,8 @@
     const question = 'Quem inventou o JavaScript'
     output.innerHTML = "Gerando a resposta"
 
-    // Idioma da pergunta (entrada) e da resposta (saída)
+    // Cria a sessão de conversa com o modelo; expectedInputs e expectedOutputs
+    // definem o idioma da pergunta (entrada) e da resposta (saída)
     const session = await LanguageModel.create({
       expectedInputs: [{ type: "text", languages: ["pt"] }],
       expectedOutputs: [{ type: "text", languages: ["pt"] }],
