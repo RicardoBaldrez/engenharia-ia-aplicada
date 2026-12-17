@@ -19,11 +19,10 @@
     const question = 'Quem inventou o JavaScript'
     output.innerHTML = "Gerando a resposta"
 
-    // expectInputLanguages não é uma opção da API; o formato atual é
-    // expectedInputs e expectedOutputs, e português ainda não é suportado
-    // (por isso o aviso "No output language was specified" no console)
+    // Idioma da pergunta (entrada) e da resposta (saída)
     const session = await LanguageModel.create({
-      expectInputLanguages: ["pt-br"],
+      expectedInputs: [{ type: "text", languages: ["pt"] }],
+      expectedOutputs: [{ type: "text", languages: ["pt"] }],
       initialPrompts
     })
 
