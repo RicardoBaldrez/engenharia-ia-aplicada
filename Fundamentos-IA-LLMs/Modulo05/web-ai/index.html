@@ -8,18 +8,6 @@
   const output = document.getElementById('output');
 
   ;(async () => {
-    // create() cria uma sessão de conversa, não devolve os parâmetros do modelo
-    // Para lê-los existe LanguageModel.params(), mas em páginas web ele não traz
-    // temperatura nem topK (só extensões do Chrome têm acesso a esses valores)
-    const params = await LanguageModel.create()
-    console.log('Language Model Params', params);
-
-    // As duas ficam undefined: a sessão não tem esses campos
-    // Não dá erro porque ler uma propriedade que não existe devolve undefined,
-    // e o create() ignora opções undefined e usa os valores padrão do Chrome
-    const temperature = params.defaultTemperature
-    const topK = params.defaultTopK
-
     // Mensagem de sistema: define o comportamento do assistente para toda a conversa
     const initialPrompts = [
       {
@@ -36,8 +24,6 @@
     // (por isso o aviso "No output language was specified" no console)
     const session = await LanguageModel.create({
       expectInputLanguages: ["pt-br"],
-      temperature,
-      topK,
       initialPrompts
     })
 
