@@ -1,3 +1,8 @@
+<!-- Formulário com o campo da pergunta; o submit dispara a conversa com o modelo -->
+<form id="form">
+  <input name="question" placeholder="Digite sua pergunta" autocomplete="off" required />
+  <button type="submit">Perguntar</button>
+</form>
 <output id="output"></output>
 <!-- https://www.jsdelivr.com/package/npm/markdown -->
 <!-- Biblioteca que converte a resposta do modelo, escrita em markdown, para HTML -->
@@ -5,25 +10,36 @@
 
 <script>
   // Conversa com o Gemini Nano, modelo que roda dentro do próprio Chrome (Prompt API)
+  const form = document.getElementById('form');
   const output = document.getElementById('output');
 
-  ;(async () => {
-    // Mensagem de sistema: define o comportamento do assistente para toda a conversa
-    const initialPrompts = [
-      {
-        role: 'system',
-        content: 'Você é um assistente de IA que responde de forma clara e objetiva.'
-      }
-    ]
+  // Mensagem de sistema: define o comportamento do assistente para toda a conversa
+  const initialPrompts = [
+    {
+      role: 'system',
+      content: 'Você é um assistente de IA que responde de forma clara e objetiva.'
+    }
+  ]
 
-    const question = 'Quem inventou o JavaScript'
+  // A sessão é criada na primeira pergunta e reaproveitada nas seguintes
+  let session
+
+  form.addEventListener('submit', async (event) => {
+    // Evita que o formulário recarregue a página
+    event.preventDefault()
+
+    // Lê o texto digitado no input "question"
+    const question = form.question.value.trim()
+    if (!question) return
+
+    form.question.value = ''
     output.innerHTML = "Gerando a resposta"
 
     // Cria a sessão de conversa com o modelo; expectedInputs e expectedOutputs
     // definem o idioma da pergunta (entrada) e da resposta (saída)
-    const session = await LanguageModel.create({
-      expectedInputs: [{ type: "text", languages: ["pt"] }],
-      expectedOutputs: [{ type: "text", languages: ["pt"] }],
+    session ??= await LanguageModel.create({
+      expectedInputs: [{ type: "text", languages: ["en"] }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
       initialPrompts
     })
 
@@ -41,6 +57,5 @@
       fullText += token
       output.innerHTML = markdown.toHTML(fullText)
     }
-
-  })()
+  })
 </script>
