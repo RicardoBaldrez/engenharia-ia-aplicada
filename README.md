@@ -23,6 +23,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | 04 | [Vencendo qualquer jogo](Fundamentos-IA-LLMs/Modulo04/vencendo-qualquer-jogo) | Em andamento. IA que joga tiro aos patos sozinha: o YOLOv5n roda num Web Worker com TensorFlow.js, detecta os patos na imagem do jogo (webpack + PixiJS) e a mira segue o centro de cada um. Os pesos `.bin` são baixados à parte, veja abaixo. |
 | 05 | [Web AI](Fundamentos-IA-LLMs/Modulo05/web-ai) | Em andamento. Chat com o Gemini Nano, modelo que roda dentro do próprio Chrome (Prompt API): a pergunta é digitada num campo de texto, a sessão é reaproveitada entre as perguntas (mantém o histórico), recebe a resposta aos poucos (streaming) e mostra o markdown convertido para HTML. |
 | 05 | [Web AI com temperature e top K](Fundamentos-IA-LLMs/Modulo05/web-ai-temperature-topk) | Em andamento. Versão mais completa do chat com o Gemini Nano: interface própria, controles de temperature e top K, botão para parar a resposta no meio e verificação de requisitos (Chrome, flag e download do modelo). |
+| 08 | [Playwright MCP](Fundamentos-IA-LLMs/Modulo08/playwright-mcp) | Em andamento. Testes end-to-end com Playwright (só Chromium) de uma aplicação web publicada, com os prompts para gerar testes pelo Playwright MCP e workflow no GitHub Actions. |
 
 ## Como rodar
 
@@ -48,6 +49,17 @@ A versão com temperature e top K tem `package.json`. No Chrome mais novo, `Lang
 cd Fundamentos-IA-LLMs/Modulo05/web-ai-temperature-topk
 npm install
 npm start
+```
+
+### Playwright MCP (Módulo 08)
+
+Os testes rodam contra a [aplicação publicada](https://erickwendel.github.io/vanilla-js-web-app-example/), então precisam de internet:
+
+```
+cd Fundamentos-IA-LLMs/Modulo08/playwright-mcp
+npm ci
+npx playwright install --with-deps chromium
+npm test
 ```
 
 ### Pesos do YOLOv5n (Módulo 04)
