@@ -1,0 +1,40 @@
+name: Playwright
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Fundamentos-IA-LLMs/Modulo08/playwright-mcp/**'
+      - '.github/workflows/playwright.yml'
+  pull_request:
+    paths:
+      - 'Fundamentos-IA-LLMs/Modulo08/playwright-mcp/**'
+      - '.github/workflows/playwright.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Fundamentos-IA-LLMs/Modulo08/playwright-mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Fundamentos-IA-LLMs/Modulo08/playwright-mcp/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: Fundamentos-IA-LLMs/Modulo08/playwright-mcp/playwright-report/
+          retention-days: 7
