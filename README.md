@@ -25,6 +25,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | 05 | [Web AI com temperature e top K](Fundamentos-IA-LLMs/Modulo05/web-ai-temperature-topk) | Em andamento. Versão mais completa do chat com o Gemini Nano: interface própria, controles de temperature e top K, botão para parar a resposta no meio e verificação de requisitos (Chrome, flag e download do modelo). |
 | 08 | [Playwright MCP](Fundamentos-IA-LLMs/Modulo08/playwright-mcp) | Em andamento. Testes end-to-end com Playwright (só Chromium) de uma aplicação web publicada, com os prompts para gerar testes pelo Playwright MCP e workflow no GitHub Actions. |
 | 08 | [Login com GitHub (Context7 MCP)](Fundamentos-IA-LLMs/Modulo08/context7-mcp/nextjs-better-auth-github) | Em andamento. Demo em Next.js com login pelo GitHub usando Better Auth e SQLite local (better-sqlite3), gerado a partir de um [prompt](Fundamentos-IA-LLMs/Modulo08/context7-mcp/prompt.md) que consulta a documentação atual pelo Context7 MCP. |
+| 08 | [Grafana MCP](Fundamentos-IA-LLMs/Modulo08/grafana-mcp) | Em andamento. API Fastify com OpenTelemetry que simula um vazamento de conexões no PostgreSQL, com infra de observabilidade em Docker (Prometheus, Loki, Tempo, OTel Collector e Grafana) e [prompts](Fundamentos-IA-LLMs/Modulo08/grafana-mcp/docs/grafana-mcp-prompts.md) para investigar o problema pelo Grafana MCP. |
 
 ## Como rodar
 
@@ -72,6 +73,17 @@ cd Fundamentos-IA-LLMs/Modulo08/context7-mcp/nextjs-better-auth-github
 npm install
 npx @better-auth/cli migrate
 npm run dev
+```
+
+### Grafana MCP (Módulo 08)
+
+Precisa de Docker com Docker Compose. Sobe a infra de observabilidade (Grafana em `http://localhost:3000`) e depois a API (porta 9000):
+
+```
+cd Fundamentos-IA-LLMs/Modulo08/grafana-mcp
+npm run docker:infra:up
+cd _alumnus && npm ci && cd ..
+npm run serve
 ```
 
 ### Pesos do YOLOv5n (Módulo 04)
