@@ -24,6 +24,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | 05 | [Web AI](Fundamentos-IA-LLMs/Modulo05/web-ai) | Em andamento. Chat com o Gemini Nano, modelo que roda dentro do próprio Chrome (Prompt API): a pergunta é digitada num campo de texto, a sessão é reaproveitada entre as perguntas (mantém o histórico), recebe a resposta aos poucos (streaming) e mostra o markdown convertido para HTML. |
 | 05 | [Web AI com temperature e top K](Fundamentos-IA-LLMs/Modulo05/web-ai-temperature-topk) | Em andamento. Versão mais completa do chat com o Gemini Nano: interface própria, controles de temperature e top K, botão para parar a resposta no meio e verificação de requisitos (Chrome, flag e download do modelo). |
 | 08 | [Playwright MCP](Fundamentos-IA-LLMs/Modulo08/playwright-mcp) | Em andamento. Testes end-to-end com Playwright (só Chromium) de uma aplicação web publicada, com os prompts para gerar testes pelo Playwright MCP e workflow no GitHub Actions. |
+| 08 | [Login com GitHub (Context7 MCP)](Fundamentos-IA-LLMs/Modulo08/context7-mcp/nextjs-better-auth-github) | Em andamento. Demo em Next.js com login pelo GitHub usando Better Auth e SQLite local (better-sqlite3), gerado a partir de um [prompt](Fundamentos-IA-LLMs/Modulo08/context7-mcp/prompt.md) que consulta a documentação atual pelo Context7 MCP. |
 
 ## Como rodar
 
@@ -60,6 +61,17 @@ cd Fundamentos-IA-LLMs/Modulo08/playwright-mcp
 npm ci
 npx playwright install --with-deps chromium
 npm test
+```
+
+### Login com GitHub (Módulo 08)
+
+Precisa de um OAuth App no GitHub com o callback `http://localhost:3000/api/auth/callback/github`. Copie `.env.example` para `.env` (ou `.env.local`) e preencha `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` e `BETTER_AUTH_SECRET`:
+
+```
+cd Fundamentos-IA-LLMs/Modulo08/context7-mcp/nextjs-better-auth-github
+npm install
+npx @better-auth/cli migrate
+npm run dev
 ```
 
 ### Pesos do YOLOv5n (Módulo 04)
