@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# sqlite local
+*.sqlite
+*.sqlite-journal
+
+# exemplo de env
+!.env.example

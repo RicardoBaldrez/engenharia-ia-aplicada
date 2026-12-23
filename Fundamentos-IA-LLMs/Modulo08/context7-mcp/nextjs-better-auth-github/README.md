@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Demo: Next.js + Better Auth + GitHub + SQLite
 
-## Getting Started
+Demo mínimo de login com GitHub usando [Better Auth](https://www.better-auth.com), Next.js (App Router), SQLite local (`better-sqlite3`) e Tailwind CSS. Projeto gerado a partir do prompt em [`prompt.md`](../prompt.md), com a documentação consultada via Context7 MCP.
 
-First, run the development server:
+## O que tem
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `/login`: botão "Entrar com GitHub" (login e cadastro no mesmo fluxo).
+- `/`: "Hello World" mostrando "Logado como ..." ou "Você não está logado", com botão "Sair".
+- Usuários e sessões salvos em `better-auth.sqlite` na raiz do projeto.
+
+## Estrutura
+
+```
+lib/auth.ts                         instância do Better Auth (SQLite + GitHub)
+lib/auth-client.ts                  auth client do React
+app/api/auth/[...all]/route.ts      handler do Better Auth no App Router
+app/page.tsx                        home
+app/login/page.tsx                  página de login
+components/session-status.tsx       lê a sessão no servidor
+components/redirect-if-logged-in.tsx
+components/github-sign-in-button.tsx
+components/sign-out-button.tsx
+components/github-icon.tsx
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pré-requisitos
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Node.js 20 ou superior e npm.
+- Um OAuth App no GitHub: <https://github.com/settings/developers> > New OAuth App
+  - Homepage URL: `http://localhost:3000`
+  - Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Como rodar
 
-## Learn More
+1. Instale as dependências:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Crie o `.env` a partir do exemplo e preencha:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   cp .env.example .env
+   ```
 
-## Deploy on Vercel
+   | Variável               | Valor                      |
+   | ---------------------- | -------------------------- |
+   | `BETTER_AUTH_SECRET`   | `openssl rand -base64 32`  |
+   | `BETTER_AUTH_URL`      | `http://localhost:3000`    |
+   | `GITHUB_CLIENT_ID`     | Client ID do OAuth App     |
+   | `GITHUB_CLIENT_SECRET` | Client secret do OAuth App |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Crie as tabelas no SQLite:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npx @better-auth/cli migrate
+   ```
+
+4. Suba o servidor:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Abra <http://localhost:3000>.
+
+## Observações
+
+- O pacote `@better-auth/cli` aparece como deprecated no npm; a documentação atual registra o comando como `npx auth migrate`. Os dois geram as mesmas tabelas (`user`, `session`, `account`, `verification`).
+- O Next.js 16 vem com Cache Components ativado, por isso a leitura da sessão (`headers()`) fica dentro de `<Suspense>`.
+- `better-auth.sqlite`, `.env` e `.env.local` estão no `.gitignore`.
