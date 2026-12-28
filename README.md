@@ -26,6 +26,7 @@ Cada disciplina tem sua pasta, dividida por módulo. Cada módulo guarda os exem
 | 08 | [Playwright MCP](Fundamentos-IA-LLMs/Modulo08/playwright-mcp) | Em andamento. Testes end-to-end com Playwright (só Chromium) de uma aplicação web publicada, com os prompts para gerar testes pelo Playwright MCP e workflow no GitHub Actions. |
 | 08 | [Login com GitHub (Context7 MCP)](Fundamentos-IA-LLMs/Modulo08/context7-mcp/nextjs-better-auth-github) | Em andamento. Demo em Next.js com login pelo GitHub usando Better Auth e SQLite local (better-sqlite3), gerado a partir de um [prompt](Fundamentos-IA-LLMs/Modulo08/context7-mcp/prompt.md) que consulta a documentação atual pelo Context7 MCP. |
 | 08 | [Grafana MCP](Fundamentos-IA-LLMs/Modulo08/grafana-mcp) | Em andamento. API Fastify com OpenTelemetry que simula um vazamento de conexões no PostgreSQL, com infra de observabilidade em Docker (Prometheus, Loki, Tempo, OTel Collector e Grafana) e [prompts](Fundamentos-IA-LLMs/Modulo08/grafana-mcp/docs/grafana-mcp-prompts.md) para investigar o problema pelo Grafana MCP. |
+| 09 | [Testes com Ollama](Fundamentos-IA-LLMs/Modulo09/ollama-test) | Em andamento. Requisições com `curl` a LLMs rodando localmente no Ollama, comparando a resposta do `llama2-uncensored:7b` (API compatível com a da OpenAI) com a do `gpt-oss:20b` (API nativa, com o raciocínio do modelo). |
 
 ## Como rodar
 
@@ -84,6 +85,15 @@ cd Fundamentos-IA-LLMs/Modulo08/grafana-mcp
 npm run docker:infra:up
 cd _alumnus && npm ci && cd ..
 npm run serve
+```
+
+### Testes com Ollama (Módulo 09)
+
+Precisa do [Ollama](https://ollama.com) instalado e do `jq`. O [request.sh](Fundamentos-IA-LLMs/Modulo09/ollama-test/request.sh) reúne os comandos da aula com exemplos de resposta em comentários; rode um de cada vez. Os modelos têm cerca de 3,8 GB (`llama2-uncensored:7b`) e 14 GB (`gpt-oss:20b`):
+
+```
+ollama pull llama2-uncensored:7b
+ollama pull gpt-oss:20b
 ```
 
 ### Pesos do YOLOv5n (Módulo 04)
